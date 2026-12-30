@@ -2,7 +2,7 @@
 
 Prototipe aplikasi web fullstack untuk **Technical Test Calon Peserta Magang 2027 — Posisi Fullstack Developer (Kementerian Luar Negeri RI)**.
 
-> Dokumentasi teknis tambahan (SQL DDL, 5 query SQL wajib, spesifikasi OpenAPI 3.0, analisis *problem solving*, dan log transparansi AI) juga tersedia di folder sejajar: **[../Docs/](../Docs/README.md)**.
+> Dokumentasi teknis tambahan (SQL DDL, 5 query SQL wajib, spesifikasi OpenAPI 3.0, analisis *problem solving*, dan log transparansi AI) juga tersedia di folder **[docs/](docs/README.md)**.
 
 ---
 
@@ -238,7 +238,7 @@ erDiagram
 - Nilai uang menggunakan `DECIMAL(18, 2)` (`>= 0`); `trade_type` dibatasi `export` / `import`; `year` `1990–2100`.
 - Seluruh agregasi (Dashboard, REST API, SQL Query #3 & #4, AI Asisten) **hanya** menggunakan **1 sumber terpilih** (`data_source_id`) dan versi terakhir terpublikasi (`JOIN trade_record_versions ON tr.current_version_id = trv.id WHERE trv.status = 'approved' AND trv.is_published = 1`).
 - Pemisahan tugas: `verified_by !== submitted_by` pada proses persetujuan/penolakan.
-- DDL lengkap tersedia di [../Docs/sql/schema.sql](../Docs/sql/schema.sql) dan 5 query wajib di [../Docs/sql/queries.sql](../Docs/sql/queries.sql).
+- DDL lengkap tersedia di [docs/sql/schema.sql](docs/sql/schema.sql) dan 5 query wajib di [docs/sql/queries.sql](docs/sql/queries.sql).
 
 ### Contoh Data Awal (8 Baris Uji Soal PDF)
 
@@ -264,7 +264,7 @@ erDiagram
 - **Base URL:** `http://127.0.0.1:8000/api/v1`
 - **Autentikasi:** Bearer Token (**Laravel Sanctum**) via header `Authorization: Bearer <TOKEN>` untuk endpoint tulis & verifikasi.
 - **UI Uji Interaktif:** Tersedia di halaman `/api-docs`.
-- **Spesifikasi OpenAPI 3.0:** [../Docs/openapi.yaml](../Docs/openapi.yaml).
+- **Spesifikasi OpenAPI 3.0:** [docs/openapi.yaml](docs/openapi.yaml).
 
 ### Daftar Endpoint
 
@@ -428,11 +428,11 @@ Respons menyertakan `status` (`verified_from_db` | `no_supporting_data` | `out_o
 
 ---
 
-## Tautan Dokumentasi Lengkap (`../Docs/`)
-- [../Docs/README.md](../Docs/README.md) — Indeks dokumentasi
-- [../Docs/DATABASE_DESIGN.md](../Docs/DATABASE_DESIGN.md) — ERD, normalisasi 3NF, dan aturan integritas
-- [../Docs/sql/schema.sql](../Docs/sql/schema.sql) — DDL MySQL lengkap
-- [../Docs/sql/queries.sql](../Docs/sql/queries.sql) — 5 Query SQL wajib Bagian 1B
-- [../Docs/PROBLEM_SOLVING.md](../Docs/PROBLEM_SOLVING.md) — Analisis & hasil benchmark 100.000 baris (Bagian 4A)
-- [../Docs/openapi.yaml](../Docs/openapi.yaml) — Spesifikasi OpenAPI 3.0
-- [../Docs/AI_USAGE_LOG.md](../Docs/AI_USAGE_LOG.md) — Catatan transparansi penggunaan AI
+## Tautan Dokumentasi Lengkap (`docs/`)
+- [docs/README.md](docs/README.md) — Indeks dokumentasi
+- [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) — ERD, normalisasi 3NF, dan aturan integritas
+- [docs/sql/schema.sql](docs/sql/schema.sql) — DDL MySQL lengkap
+- [docs/sql/queries.sql](docs/sql/queries.sql) — 5 Query SQL wajib Bagian 1B
+- [docs/PROBLEM_SOLVING.md](docs/PROBLEM_SOLVING.md) — Analisis & hasil benchmark 100.000 baris (Bagian 4A)
+- [docs/openapi.yaml](docs/openapi.yaml) — Spesifikasi OpenAPI 3.0
+- [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md) — Catatan transparansi penggunaan AI
