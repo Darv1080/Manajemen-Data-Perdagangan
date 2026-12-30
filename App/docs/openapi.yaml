@@ -1,0 +1,191 @@
+openapi: 3.0.3
+info:
+  title: SIM-Dagang Kemenlu RI REST API
+  version: 1.0.0
+  description: REST API untuk mengakses data perdagangan internasional yang telah diverifikasi & dipublikasikan, serta endpoint tulis/verifikasi terproteksi Sanctum RBAC.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local Development Server
+paths:
+  /auth/token:
+    post:
+      summary: Issue Sanctum Bearer Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: operator@kemenlu.go.id }
+                password: { type: string, example: password123 }
+                device_name: { type: string, example: postman }
+      responses:
+        '200': { description: Token berhasil diterbitkan }
+        '401': { description: Kredensial tidak valid }
+  /trade-data:
+    get:
+      summary: Daftar data perdagangan terpublikasi
+      parameters:
+        - { name: reporter, in: query, schema: { type: string }, example: Indonesia }
+        - { name: partner, in: query, schema: { type: string }, example: Japan }
+        - { name: year, in: query, schema: { type: integer }, example: 2024 }
+        - { name: hs_code, in: query, schema: { type: string }, example: '2701' }
+        - { name: trade_type, in: query, schema: { type: string, enum: [export, import] } }
+        - { name: source, in: query, schema: { type: string }, example: Trade Map }
+        - { name: search, in: query, schema: { type: string } }
+        - { name: sort_by, in: query, schema: { type: string, enum: [year, partner, hs_code, value_usd, source] } }
+        - { name: sort_dir, in: query, schema: { type: string, enum: [asc, desc] } }
+        - { name: per_page, in: query, schema: { type: integer, default: 15, maximum: 100 } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        '200': { description: Daftar data terpublikasi beserta metadata pagination }
+    post:
+      summary: Tambah data baru / ajukan revisi (Operator only)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reporter, partner, hs_code, year, trade_type, value_usd, source]
+              properties:
+                reporter: { type: string, example: Indonesia }
+                partner: { type: string, example: China }
+                hs_code: { type: string, example: '1511' }
+                year: { type: integer, example: 2024 }
+                trade_type: { type: string, enum: [export, import] }
+                value_usd: { type: number, example: 880000 }
+                source: { type: string, example: Trade Map }
+                expected_lock_version: { type: integer, example: 1 }
+                change_notes: { type: string }
+      responses:
+        '201': { description: Tersimpan sebagai pending_verification }
+        '403': { description: Forbidden (mis. Viewer mencoba menulis) }
+        '409': { description: Optimistic lock conflict }
+        '422': { description: Duplicate / validation error }
+  /trade-data/{id}:
+    get:
+      summary: Detail 1 rekam terpublikasi beserta histori versi approved/superseded
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Detail data }
+        '404': { description: Data belum dipublikasikan atau tidak ditemukan }
+    put:
+      summary: Ajukan revisi dengan optimistic locking (Operator only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value_usd, expected_lock_version]
+              properties:
+                value_usd: { type: number, example: 760000 }
+                expected_lock_version: { type: integer, example: 1 }
+                change_notes: { type: string }
+      responses:
+        '201': { description: Revisi diajukan sebagai pending_verification }
+        '403': { description: Forbidden }
+        '409': { description: Conflict lock_version }
+  /verification/bulk-approve:
+    post:
+      summary: Setujui & publikasikan beberapa versi sekaligus (Verifikator only)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version_ids]
+              properties:
+                version_ids:
+                  type: array
+                  items: { type: integer }
+                  example: [1, 2, 3]
+                notes: { type: string }
+      responses:
+        '200': { description: Hasil batch approve (approved_count, skipped) & cache dashboard di-invalidate 1x }
+        '403': { description: Forbidden }
+        '422': { description: Validasi gagal }
+  /verification/bulk-reject:
+    post:
+      summary: Tolak beberapa versi sekaligus beserta alasan wajib (Verifikator only)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version_ids, rejection_reason]
+              properties:
+                version_ids:
+                  type: array
+                  items: { type: integer }
+                  example: [4, 5]
+                rejection_reason: { type: string, example: Satuan nilai tidak sesuai dokumen sumber. }
+      responses:
+        '200': { description: Hasil batch reject (rejected_count, skipped) }
+        '403': { description: Forbidden }
+        '422': { description: Alasan penolakan kosong atau ID tidak valid }
+  /verification/{version}/approve:
+    post:
+      summary: Setujui & publikasikan versi (Verifikator only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: version, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Approved & cache dashboard di-invalidate }
+        '403': { description: Forbidden / self-approval blocked }
+  /verification/{version}/reject:
+    post:
+      summary: Tolak versi beserta alasan wajib (Verifikator only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: version, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rejection_reason]
+              properties:
+                rejection_reason: { type: string, example: Nilai tidak sesuai dokumen Bea Cukai. }
+      responses:
+        '200': { description: Rejected }
+        '403': { description: Forbidden }
+        '422': { description: Alasan penolakan kosong }
+  /dashboard/summary:
+    get:
+      summary: Ringkasan KPI, Top 5 mitra, tren produk, perbandingan sumber, dan status verifikasi
+      responses:
+        '200': { description: Payload analitik dashboard }
+  /ai/ask:
+    post:
+      summary: Tanya jawab AI terverifikasi langsung terhadap SQL database
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, example: Berapa nilai ekspor Indonesia ke Jepang pada 2024? }
+      responses:
+        '200': { description: Jawaban terverifikasi beserta executed_sql dan evidence_rows }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
